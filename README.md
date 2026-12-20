@@ -9,7 +9,7 @@ A personal, mobile-first PWA for tracking consulting hours per client, with hour
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Project setup, schema, login, app shell | ✅ |
-| M1 | Clients & rates, Clock In / Out | |
+| M1 | Clients & rates, Clock In / Out | ✅ |
 | M2 | Entries list, manual add / edit | |
 | M3 | Monthly report, CSV / PDF export, month close | |
 | M4 | PWA polish, rounding, settings | |

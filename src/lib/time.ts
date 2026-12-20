@@ -1,0 +1,69 @@
+import type { ClientRate, TimeEntry } from './types'
+
+/** Local date as YYYY-MM-DD (not UTC). */
+export function localDateKey(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function startOfDay(d: Date): Date {
+  const x = new Date(d)
+  x.setHours(0, 0, 0, 0)
+  return x
+}
+
+/** Start of the week containing d. weekStart: 0 = Sunday … 6 = Saturday. */
+export function startOfWeek(d: Date, weekStart: number): Date {
+  const x = startOfDay(d)
+  const diff = (x.getDay() - weekStart + 7) % 7
+  x.setDate(x.getDate() - diff)
+  return x
+}
+
+/** Worked milliseconds of an entry; a running entry counts up to `now`. */
+export function entryMs(e: Pick<TimeEntry, 'start_at' | 'end_at' | 'break_minutes'>, now: Date): number {
+  const end = e.end_at ? new Date(e.end_at).getTime() : now.getTime()
+  const ms = end - new Date(e.start_at).getTime() - e.break_minutes * 60_000
+  return Math.max(0, ms)
+}
+
+/** 3725000 -> "1:02:05" */
+export function formatClock(ms: number): string {
+  const total = Math.floor(ms / 1000)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+/** 5400000 -> "1h 30m" */
+export function formatHours(ms: number): string {
+  const totalMin = Math.round(ms / 60_000)
+  const h = Math.floor(totalMin / 60)
+  const m = totalMin % 60
+  if (h === 0) return `${m}m`
+  return m === 0 ? `${h}h` : `${h}h ${m}m`
+}
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+/** The rate in effect on a given local date (YYYY-MM-DD), or null if none. */
+export function rateOn(rates: ClientRate[], dateKey: string): ClientRate | null {
+  let best: ClientRate | null = null
+  for (const r of rates) {
+    if (r.effective_from <= dateKey && (!best || r.effective_from > best.effective_from)) best = r
+  }
+  return best
+}
+
+export function formatMoney(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount)
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`
+  }
+}

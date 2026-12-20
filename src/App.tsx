@@ -2,6 +2,9 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import { useAuth } from './lib/auth'
 import { isConfigured } from './lib/supabase'
+import ClientEdit from './pages/ClientEdit'
+import Clients from './pages/Clients'
+import Clock from './pages/Clock'
 import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
 import Settings from './pages/Settings'
@@ -24,10 +27,11 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Placeholder title="Clock" milestone="M1" />} />
+          <Route index element={<Clock />} />
           <Route path="entries" element={<Placeholder title="Entries" milestone="M2" />} />
           <Route path="reports" element={<Placeholder title="Reports" milestone="M3" />} />
-          <Route path="clients" element={<Placeholder title="Clients" milestone="M1" />} />
+          <Route path="clients" element={<Clients />} />
+          <Route path="clients/:id" element={<ClientEdit />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Placeholder title="Not found" milestone="—" />} />
         </Route>
