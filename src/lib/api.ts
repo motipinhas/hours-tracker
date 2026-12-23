@@ -94,3 +94,31 @@ export async function updateRunningNote(entryId: string, description: string) {
 export async function deleteEntry(entryId: string) {
   check(await supabase.from('time_entries').delete().eq('id', entryId))
 }
+
+export async function listEntriesBetween(from: Date, to: Date): Promise<TimeEntry[]> {
+  return check(
+    await supabase
+      .from('time_entries')
+      .select('*')
+      .gte('start_at', from.toISOString())
+      .lt('start_at', to.toISOString())
+      .order('start_at', { ascending: false }),
+  ) as TimeEntry[]
+}
+
+export async function getEntry(id: string): Promise<TimeEntry | null> {
+  return check(await supabase.from('time_entries').select('*').eq('id', id).maybeSingle())
+}
+
+export type EntryInput = Pick<
+  TimeEntry,
+  'client_id' | 'start_at' | 'end_at' | 'break_minutes' | 'description' | 'billable'
+>
+
+export async function createEntry(input: EntryInput) {
+  check(await supabase.from('time_entries').insert({ ...input, source: 'manual' }))
+}
+
+export async function updateEntry(id: string, patch: Partial<EntryInput>) {
+  check(await supabase.from('time_entries').update(patch).eq('id', id))
+}

@@ -166,6 +166,9 @@ export default function Clock() {
           >
             {selectedClient ? `Clock in · ${selectedClient.name}` : 'Select a client'}
           </Button>
+          <Link to="/entries/new" className="block text-center text-sm text-slate-400 underline">
+            Forgot to clock? Add hours manually
+          </Link>
         </div>
       )}
 
@@ -188,11 +191,12 @@ export default function Clock() {
       {todayEntries.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-slate-400">Today</h2>
-          <ul className="divide-y divide-slate-800 rounded-xl bg-slate-900">
+          <ul className="divide-y divide-slate-800 overflow-hidden rounded-xl bg-slate-900">
             {todayEntries.map((e) => {
               const c = clientById.get(e.client_id)
               return (
-                <li key={e.id} className="flex items-center gap-3 px-4 py-3 text-sm">
+                <li key={e.id}>
+                  <Link to={`/entries/${e.id}`} className="flex items-center gap-3 px-4 py-3 text-sm active:bg-slate-800">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c?.color ?? '#64748b' }} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{c?.name ?? 'Archived client'}</span>
@@ -202,6 +206,7 @@ export default function Clock() {
                     {formatTime(e.start_at)}–{e.end_at ? formatTime(e.end_at) : 'now'}
                   </span>
                   <span className="w-14 text-right tabular-nums">{formatHours(entryMs(e, now))}</span>
+                  </Link>
                 </li>
               )
             })}

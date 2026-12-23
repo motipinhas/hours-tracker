@@ -67,3 +67,31 @@ export function formatMoney(amount: number, currency: string): string {
     return `${amount.toFixed(2)} ${currency}`
   }
 }
+
+/** "HH:MM" in local time. */
+export function localTimeKey(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** Local date "YYYY-MM-DD" + local time "HH:MM" -> Date. */
+export function combineLocal(dateKey: string, timeKey: string): Date {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  const [h, min] = timeKey.split(':').map(Number)
+  return new Date(y, m - 1, d, h, min, 0, 0)
+}
+
+export function startOfMonth(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), 1)
+}
+
+export function addMonths(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth() + n, 1)
+}
+
+export function formatMonth(d: Date): string {
+  return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+}
+
+export function formatDayHeading(d: Date): string {
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+}

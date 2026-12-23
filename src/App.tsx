@@ -5,6 +5,8 @@ import { isConfigured } from './lib/supabase'
 import ClientEdit from './pages/ClientEdit'
 import Clients from './pages/Clients'
 import Clock from './pages/Clock'
+import Entries from './pages/Entries'
+import EntryEdit from './pages/EntryEdit'
 import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
 import Settings from './pages/Settings'
@@ -28,7 +30,8 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Clock />} />
-          <Route path="entries" element={<Placeholder title="Entries" milestone="M2" />} />
+          <Route path="entries" element={<Entries />} />
+          <Route path="entries/:id" element={<EntryEdit />} />
           <Route path="reports" element={<Placeholder title="Reports" milestone="M3" />} />
           <Route path="clients" element={<Clients />} />
           <Route path="clients/:id" element={<ClientEdit />} />

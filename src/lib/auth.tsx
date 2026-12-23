@@ -11,9 +11,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }))
-    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
-      setState({ session, loading: false }),
-    )
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) localStorage.removeItem('hours.loginCodeSent')
+      setState({ session, loading: false })
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
