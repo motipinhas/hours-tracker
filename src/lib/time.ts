@@ -95,3 +95,13 @@ export function formatMonth(d: Date): string {
 export function formatDayHeading(d: Date): string {
   return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 }
+
+/** "2026-12" <-> first day of that month (local). */
+export function monthFromParam(value: string | null): Date {
+  const m = value?.match(/^(\d{4})-(\d{2})$/)
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : startOfMonth(new Date())
+}
+
+export function monthParam(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}

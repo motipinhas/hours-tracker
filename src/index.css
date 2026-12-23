@@ -2,3 +2,9 @@
 
 html, body, #root { height: 100%; }
 body { @apply bg-slate-950 text-slate-100 antialiased; -webkit-tap-highlight-color: transparent; }
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: white !important; }
+  .no-print { display: none !important; }
+}

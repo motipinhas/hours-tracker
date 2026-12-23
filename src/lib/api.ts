@@ -122,3 +122,36 @@ export async function createEntry(input: EntryInput) {
 export async function updateEntry(id: string, patch: Partial<EntryInput>) {
   check(await supabase.from('time_entries').update(patch).eq('id', id))
 }
+
+// ---------- month close ----------
+export async function isMonthClosed(year: number, month: number): Promise<boolean> {
+  const row = check(
+    await supabase.from('month_closes').select('id').eq('year', year).eq('month', month).maybeSingle(),
+  )
+  return row !== null
+}
+
+/** Lock every finished entry that starts in [from, to) and mark the month closed. */
+export async function closeMonth(year: number, month: number, from: Date, to: Date) {
+  check(
+    await supabase
+      .from('time_entries')
+      .update({ locked: true })
+      .eq('locked', false)
+      .gte('start_at', from.toISOString())
+      .lt('start_at', to.toISOString()),
+  )
+  check(await supabase.from('month_closes').insert({ year, month }))
+}
+
+export async function reopenMonth(year: number, month: number, from: Date, to: Date) {
+  check(await supabase.from('month_closes').delete().eq('year', year).eq('month', month))
+  check(
+    await supabase
+      .from('time_entries')
+      .update({ locked: false })
+      .eq('locked', true)
+      .gte('start_at', from.toISOString())
+      .lt('start_at', to.toISOString()),
+  )
+}

@@ -9,6 +9,8 @@ import Entries from './pages/Entries'
 import EntryEdit from './pages/EntryEdit'
 import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
+import ReportPrint from './pages/ReportPrint'
+import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 
 export default function App() {
@@ -28,11 +30,12 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="reports/print" element={<ReportPrint />} />
         <Route element={<Layout />}>
           <Route index element={<Clock />} />
           <Route path="entries" element={<Entries />} />
           <Route path="entries/:id" element={<EntryEdit />} />
-          <Route path="reports" element={<Placeholder title="Reports" milestone="M3" />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="clients" element={<Clients />} />
           <Route path="clients/:id" element={<ClientEdit />} />
           <Route path="settings" element={<Settings />} />

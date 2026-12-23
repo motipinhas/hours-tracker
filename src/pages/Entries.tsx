@@ -2,27 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorText, errorMessage, inputClass } from '../components/ui'
 import { listClients, listEntriesBetween } from '../lib/api'
-import {
-  addMonths,
-  entryMs,
-  formatDayHeading,
-  formatHours,
-  formatMonth,
-  formatTime,
-  localDateKey,
-  startOfMonth,
-} from '../lib/time'
+import MonthNav from '../components/MonthNav'
+import { addMonths, entryMs, formatDayHeading, formatHours, formatTime, localDateKey, monthFromParam, monthParam } from '../lib/time'
 import type { Client, TimeEntry } from '../lib/types'
-
-/** Month is kept in the URL (?month=2026-12) so going back from an edit returns to the same month. */
-function monthFromParam(value: string | null): Date {
-  const m = value?.match(/^(\d{4})-(\d{2})$/)
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : startOfMonth(new Date())
-}
-
-function monthParam(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
 
 export default function Entries() {
   const [params, setParams] = useSearchParams()
@@ -68,7 +50,6 @@ export default function Entries() {
   }, [filtered])
 
   const monthMs = filtered.reduce((s, e) => s + entryMs(e, now), 0)
-  const isCurrentMonth = monthKey === monthParam(startOfMonth(now))
   const newLink = `/entries/new${clientFilter ? `?client=${clientFilter}` : ''}`
 
   return (
@@ -80,27 +61,7 @@ export default function Entries() {
         </Link>
       </header>
 
-      <div className="flex items-center justify-between rounded-xl bg-slate-900 p-2">
-        <button
-          onClick={() => update({ month: addMonths(month, -1) })}
-          className="px-4 py-2 text-xl text-slate-300"
-          aria-label="Previous month"
-        >
-          ‹
-        </button>
-        <div className="text-center">
-          <p className="font-medium">{formatMonth(month)}</p>
-          <p className="text-sm text-slate-400 tabular-nums">{formatHours(monthMs)}</p>
-        </div>
-        <button
-          onClick={() => update({ month: addMonths(month, 1) })}
-          disabled={isCurrentMonth}
-          className="px-4 py-2 text-xl text-slate-300 disabled:opacity-20"
-          aria-label="Next month"
-        >
-          ›
-        </button>
-      </div>
+      <MonthNav month={month} onChange={(m) => update({ month: m })} subtitle={formatHours(monthMs)} />
 
       <select
         aria-label="Filter by client"

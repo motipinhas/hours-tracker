@@ -1,7 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button, ErrorText, Field, errorMessage, inputClass } from '../components/ui'
-import { createEntry, deleteEntry, getEntry, listClients, listEntriesBetween, updateEntry } from '../lib/api'
+import {
+  createEntry,
+  deleteEntry,
+  getEntry,
+  isMonthClosed,
+  listClients,
+  listEntriesBetween,
+  updateEntry,
+} from '../lib/api'
 import { combineLocal, formatHours, formatTime, localDateKey, localTimeKey } from '../lib/time'
 import type { Client, TimeEntry } from '../lib/types'
 
@@ -103,6 +111,12 @@ export default function EntryEdit() {
     setBusy(true)
     setError(null)
     try {
+      if (await isMonthClosed(startDate.getFullYear(), startDate.getMonth() + 1)) {
+        setError(
+          `${startDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} is closed. Reopen it in Reports to add or move hours there.`,
+        )
+        return
+      }
       if (endDate && !overlapWarning) {
         const warning = await findOverlap(startDate, endDate)
         if (warning) {
