@@ -20,7 +20,8 @@ A personal, mobile-first PWA for tracking consulting hours per client, with hour
 ### 1. Supabase (free tier)
 1. Create a project at https://supabase.com.
 2. **SQL Editor → New query**: paste `supabase/migrations/0001_init.sql` and run it, then do the same
-   with `0002_grants.sql` (gives signed-in users access to the tables).
+   with `0002_grants.sql` (gives signed-in users access to the tables) and `0003_rounding_mode.sql`
+   (lets reports round up).
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL and add
    `http://localhost:5173` to *Redirect URLs*.
 4. Since only you use the app: after you sign in once, go to **Authentication → Sign In / Providers**

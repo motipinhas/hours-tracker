@@ -162,7 +162,18 @@ export async function saveSettings(patch: Partial<Settings>) {
   const { data } = await supabase.auth.getSession()
   const userId = data.session?.user.id
   if (!userId) throw new Error('Not signed in')
-  check(await supabase.from('settings').upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' }))
+  let res = await supabase.from('settings').upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' })
+  if (res.error?.message.includes('rounding_mode') && patch.rounding_mode !== 'up') {
+    // Database not updated yet (migration 0003), but "nearest" is its built-in behaviour: save without it.
+    const { rounding_mode: _ignored, ...rest } = patch
+    res = await supabase.from('settings').upsert({ user_id: userId, ...rest }, { onConflict: 'user_id' })
+  }
+  if (res.error?.message.includes('rounding_mode')) {
+    throw new Error(
+      'Rounding up needs a small database update. In Supabase, run supabase/migrations/0003_rounding_mode.sql in the SQL Editor, then save again.',
+    )
+  }
+  check(res)
 }
 
 // ---------- backup ----------

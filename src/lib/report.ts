@@ -1,5 +1,5 @@
 import { localDateKey, rateOn } from './time'
-import type { Client, Settings, TimeEntry } from './types'
+import type { Client, RoundingMode, Settings, TimeEntry } from './types'
 
 export type ReportLine = {
   entry: TimeEntry
@@ -35,12 +35,17 @@ export type MonthReport = {
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-/** Net minutes of a finished entry, rounded to the nearest `rounding` minutes (0 = exact). */
-export function billedMinutes(e: TimeEntry, rounding: number): number {
+/**
+ * Net minutes of a finished entry, rounded to steps of `rounding` minutes (0 = exact).
+ * 'up' first drops stray seconds (60m 20s counts as 60m), then goes up to the next step.
+ */
+export function billedMinutes(e: TimeEntry, rounding: number, mode: RoundingMode = 'nearest'): number {
   if (!e.end_at) return 0
   const raw = (new Date(e.end_at).getTime() - new Date(e.start_at).getTime()) / 60_000 - e.break_minutes
   const minutes = Math.max(0, raw)
-  return rounding > 0 ? Math.round(minutes / rounding) * rounding : Math.round(minutes * 100) / 100
+  if (rounding <= 0) return Math.round(minutes * 100) / 100
+  if (mode === 'up') return Math.ceil(Math.round(minutes) / rounding) * rounding
+  return Math.round(minutes / rounding) * rounding
 }
 
 export function buildReport(entries: TimeEntry[], clients: Client[], settings: Settings): MonthReport {
@@ -62,7 +67,7 @@ export function buildReport(entries: TimeEntry[], clients: Client[], settings: S
       r = { client, lines: [], billableMinutes: 0, nonBillableMinutes: 0, unpricedMinutes: 0, amount: 0, rates: [] }
       reports.set(client.id, r)
     }
-    const minutes = billedMinutes(e, settings.rounding_minutes)
+    const minutes = billedMinutes(e, settings.rounding_minutes, settings.rounding_mode)
     const rate = rateOn(client.client_rates, localDateKey(new Date(e.start_at)))?.hourly_rate ?? null
     const amount = e.billable && rate !== null ? (minutes / 60) * rate : 0
     r.lines.push({ entry: e, minutes, rate, amount })

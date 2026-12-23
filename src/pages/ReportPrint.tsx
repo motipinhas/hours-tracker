@@ -142,7 +142,9 @@ export default function ReportPrint() {
 
             {(settings?.rounding_minutes ?? 0) > 0 && (
               <p className="text-xs text-slate-500">
-                Each entry is rounded to the nearest {settings!.rounding_minutes} minutes.
+                {settings!.rounding_mode === 'up'
+                  ? `Each entry is rounded up to the next ${settings!.rounding_minutes} minutes.`
+                  : `Each entry is rounded to the nearest ${settings!.rounding_minutes} minutes.`}
               </p>
             )}
           </>

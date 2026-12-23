@@ -7,13 +7,13 @@ import { supabase } from '../lib/supabase'
 import { localDateKey } from '../lib/time'
 import { CURRENCIES, type Settings as SettingsT } from '../lib/types'
 
+// One list for step and direction; stored as rounding_minutes + rounding_mode.
+const STEPS = [5, 6, 10, 15, 30]
+const stepLabel = (m: number) => (m === 6 ? '6 minutes (0.1 h)' : `${m} minutes`)
 const ROUNDING = [
-  { value: 0, label: 'No rounding (exact minutes)' },
-  { value: 5, label: 'Nearest 5 minutes' },
-  { value: 6, label: 'Nearest 6 minutes (0.1 h)' },
-  { value: 10, label: 'Nearest 10 minutes' },
-  { value: 15, label: 'Nearest 15 minutes' },
-  { value: 30, label: 'Nearest 30 minutes' },
+  { value: 'nearest:0', label: 'No rounding (exact minutes)' },
+  ...STEPS.map((m) => ({ value: `nearest:${m}`, label: `Nearest ${stepLabel(m)}` })),
+  ...STEPS.map((m) => ({ value: `up:${m}`, label: `Always up to the next ${stepLabel(m)}` })),
 ]
 
 const WEEK_START = [
@@ -64,6 +64,7 @@ export default function Settings() {
         default_currency: form.default_currency,
         vat_percent: vatNum,
         rounding_minutes: form.rounding_minutes,
+        rounding_mode: form.rounding_minutes === 0 ? 'nearest' : form.rounding_mode,
         week_start: form.week_start,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || form.timezone,
       })
@@ -138,8 +139,12 @@ export default function Settings() {
 
           <Field label="Round each entry to">
             <select
-              value={form.rounding_minutes}
-              onChange={(e) => set('rounding_minutes', Number(e.target.value))}
+              value={form.rounding_minutes === 0 ? 'nearest:0' : `${form.rounding_mode}:${form.rounding_minutes}`}
+              onChange={(e) => {
+                const [mode, minutes] = e.target.value.split(':')
+                set('rounding_mode', mode as SettingsT['rounding_mode'])
+                set('rounding_minutes', Number(minutes))
+              }}
               className={inputClass}
             >
               {ROUNDING.map((r) => (
@@ -150,7 +155,8 @@ export default function Settings() {
             </select>
           </Field>
           <p className="-mt-2 text-xs text-slate-500">
-            Applies to reports and exports. Your recorded times never change.
+            Applies to reports and exports. Your recorded times never change. Rounding up ignores stray seconds, so
+            1:00:20 counts as one hour.
           </p>
 
           <h2 className="pt-2 text-sm font-medium tracking-wide text-slate-400 uppercase">Calendar</h2>

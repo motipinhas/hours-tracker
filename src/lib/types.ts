@@ -28,8 +28,11 @@ export type TimeEntry = {
   locked: boolean
 }
 
+export type RoundingMode = 'nearest' | 'up'
+
 export type Settings = {
   rounding_minutes: number
+  rounding_mode: RoundingMode
   default_currency: string
   vat_percent: number
   business_name: string | null
@@ -39,6 +42,7 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = {
   rounding_minutes: 0,
+  rounding_mode: 'nearest',
   default_currency: 'ILS',
   vat_percent: 0,
   business_name: null,
