@@ -15,6 +15,7 @@ import { entryMs, formatClock, formatHours, formatTime, startOfDay, startOfWeek 
 import type { Client, TimeEntry } from '../lib/types'
 
 const LAST_CLIENT_KEY = 'hours.lastClientId'
+const LONG_RUNNING_MS = 10 * 3_600_000
 
 function useNow(intervalMs: number) {
   const [now, setNow] = useState(() => new Date())
@@ -142,6 +143,12 @@ export default function Clock() {
             <span className="ml-auto text-sm text-slate-400">since {formatTime(running.start_at)}</span>
           </div>
           <p className="text-center font-mono text-6xl font-light tabular-nums">{formatClock(entryMs(running, now))}</p>
+          {entryMs(running, now) > LONG_RUNNING_MS && (
+            <p className="rounded-lg bg-amber-950 px-3 py-2 text-sm text-amber-200">
+              Running for over {LONG_RUNNING_MS / 3_600_000} hours. Forgot to clock out? Clock out now, then fix the
+              end time under Entries.
+            </p>
+          )}
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}

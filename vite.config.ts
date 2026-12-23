@@ -3,7 +3,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Shown in Settings: short commit on Vercel, "dev" locally, plus the build date.
+const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'
+const appVersion = `${commit} · ${new Date().toISOString().slice(0, 10)}`
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [
     react(),
     tailwindcss(),

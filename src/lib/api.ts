@@ -9,7 +9,9 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 // ---------- settings ----------
 export async function getSettings(): Promise<Settings> {
   const row = check(await supabase.from('settings').select('*').maybeSingle())
-  return { ...DEFAULT_SETTINGS, ...(row ?? {}) }
+  const s = { ...DEFAULT_SETTINGS, ...(row ?? {}) }
+  // numeric columns arrive as strings ("18.00")
+  return { ...s, vat_percent: Number(s.vat_percent), rounding_minutes: Number(s.rounding_minutes) }
 }
 
 // ---------- clients ----------
@@ -154,4 +156,23 @@ export async function reopenMonth(year: number, month: number, from: Date, to: D
       .gte('start_at', from.toISOString())
       .lt('start_at', to.toISOString()),
   )
+}
+
+export async function saveSettings(patch: Partial<Settings>) {
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user.id
+  if (!userId) throw new Error('Not signed in')
+  check(await supabase.from('settings').upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' }))
+}
+
+// ---------- backup ----------
+const BACKUP_TABLES = ['settings', 'clients', 'client_rates', 'projects', 'time_entries', 'month_closes'] as const
+
+/** Everything you have stored, as one JSON document. */
+export async function exportAll(): Promise<string> {
+  const tables: Record<string, unknown[]> = {}
+  for (const t of BACKUP_TABLES) {
+    tables[t] = check(await supabase.from(t).select('*')) as unknown[]
+  }
+  return JSON.stringify({ app: 'hours-tracker', version: 1, exported_at: new Date().toISOString(), tables }, null, 2)
 }

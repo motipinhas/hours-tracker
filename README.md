@@ -12,7 +12,7 @@ A personal, mobile-first PWA for tracking consulting hours per client, with hour
 | M1 | Clients & rates, Clock In / Out | ✅ |
 | M2 | Entries list, manual add / edit | ✅ |
 | M3 | Monthly report, CSV / PDF export, month close | ✅ |
-| M4 | PWA polish, rounding, settings | |
+| M4 | PWA polish, rounding, settings | ✅ |
 | M5 | Dashboard, reminders, currency conversion | |
 
 ## Setup
