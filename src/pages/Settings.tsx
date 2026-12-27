@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import PasswordForm from '../components/PasswordForm'
 import { Button, ErrorText, Field, errorMessage, inputClass } from '../components/ui'
 import { exportAll, getSettings, saveSettings } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -207,7 +208,11 @@ export default function Settings() {
           <p className="text-slate-400">Signed in as</p>
           <p className="font-medium">{session?.user.email}</p>
         </div>
-        <Button variant="secondary" className="w-full" onClick={() => supabase.auth.signOut()}>
+        <PasswordForm email={session?.user.email ?? ''} />
+        <Button variant="secondary" className="w-full" onClick={() => {
+            window.history.replaceState(null, '', '/') // sign back in to the Clock screen
+            supabase.auth.signOut({ scope: 'local' }) // this device only
+          }}>
           Sign out
         </Button>
         <p className="text-center text-xs text-slate-600">Version {__APP_VERSION__}</p>
