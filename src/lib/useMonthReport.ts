@@ -32,7 +32,8 @@ export function useMonthReport(monthKey: string, clientId?: string | null): Mont
       const filtered = clientId ? entries.filter((e) => e.client_id === clientId) : entries
       setSettings(s)
       setClosed(isClosed)
-      setReport(buildReport(filtered, clients, s))
+      const visibleClients = clientId ? clients.filter((c) => c.id === clientId) : clients
+      setReport(buildReport(filtered, visibleClients, s, `${monthKey}-01`))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }

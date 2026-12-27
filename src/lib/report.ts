@@ -1,5 +1,5 @@
-import { localDateKey, rateOn } from './time'
-import type { Client, RoundingMode, Settings, TimeEntry } from './types'
+import { localDateKey, rateOn, retainerFor } from './time'
+import type { Client, ClientRetainer, RoundingMode, Settings, TimeEntry } from './types'
 
 export type ReportLine = {
   entry: TimeEntry
@@ -16,6 +16,8 @@ export type ClientReport = {
   unpricedMinutes: number // billable minutes with no rate on that day
   amount: number
   rates: number[] // distinct rates used, for display
+  retainer: ClientRetainer | null // set when a retainer covers this month: amount is its fixed fee
+  effectiveRate: number | null // retainer fee ÷ billable hours (retainer months only)
 }
 
 export type CurrencyTotal = {
@@ -27,6 +29,7 @@ export type CurrencyTotal = {
 }
 
 export type MonthReport = {
+  month?: string // "YYYY-MM"
   clients: ClientReport[]
   totals: CurrencyTotal[]
   totalMinutes: number
@@ -48,10 +51,30 @@ export function billedMinutes(e: TimeEntry, rounding: number, mode: RoundingMode
   return Math.round(minutes / rounding) * rounding
 }
 
-export function buildReport(entries: TimeEntry[], clients: Client[], settings: Settings): MonthReport {
+/**
+ * `monthKey` is the report month as "YYYY-MM-01". A client whose retainer covers that month is
+ * billed the fixed fee instead of hourly, and appears even with no hours.
+ */
+export function buildReport(
+  entries: TimeEntry[],
+  clients: Client[],
+  settings: Settings,
+  monthKey: string,
+): MonthReport {
   const byId = new Map(clients.map((c) => [c.id, c]))
   const reports = new Map<string, ClientReport>()
   let runningCount = 0
+  const newReport = (client: Client): ClientReport => ({
+    client,
+    lines: [],
+    billableMinutes: 0,
+    nonBillableMinutes: 0,
+    unpricedMinutes: 0,
+    amount: 0,
+    rates: [],
+    retainer: retainerFor(client.client_retainers ?? [], monthKey),
+    effectiveRate: null,
+  })
 
   // Oldest first reads naturally in a report.
   const sorted = [...entries].sort((a, b) => a.start_at.localeCompare(b.start_at))
@@ -64,10 +87,17 @@ export function buildReport(entries: TimeEntry[], clients: Client[], settings: S
     if (!client) continue
     let r = reports.get(client.id)
     if (!r) {
-      r = { client, lines: [], billableMinutes: 0, nonBillableMinutes: 0, unpricedMinutes: 0, amount: 0, rates: [] }
+      r = newReport(client)
       reports.set(client.id, r)
     }
     const minutes = billedMinutes(e, settings.rounding_minutes, settings.rounding_mode)
+    if (r.retainer) {
+      // Covered by the monthly fee: hours are tracked but not priced one by one.
+      r.lines.push({ entry: e, minutes, rate: null, amount: 0 })
+      if (e.billable) r.billableMinutes += minutes
+      else r.nonBillableMinutes += minutes
+      continue
+    }
     const rate = rateOn(client.client_rates, localDateKey(new Date(e.start_at)))?.hourly_rate ?? null
     const amount = e.billable && rate !== null ? (minutes / 60) * rate : 0
     r.lines.push({ entry: e, minutes, rate, amount })
@@ -78,6 +108,18 @@ export function buildReport(entries: TimeEntry[], clients: Client[], settings: S
       else if (!r.rates.includes(rate)) r.rates.push(rate)
     }
     r.amount += amount
+  }
+
+  // Retainer clients are billed even in a month with no hours.
+  for (const client of clients) {
+    if (reports.has(client.id)) continue
+    const r = newReport(client)
+    if (r.retainer) reports.set(client.id, r)
+  }
+  for (const r of reports.values()) {
+    if (!r.retainer) continue
+    r.amount = r.retainer.monthly_amount
+    r.effectiveRate = r.billableMinutes > 0 ? round2(r.amount / (r.billableMinutes / 60)) : null
   }
 
   const clientReports = [...reports.values()]
@@ -103,7 +145,7 @@ export function buildReport(entries: TimeEntry[], clients: Client[], settings: S
   })
 
   const totalMinutes = clientReports.reduce((s, r) => s + r.billableMinutes + r.nonBillableMinutes, 0)
-  return { clients: clientReports, totals, totalMinutes, runningCount }
+  return { month: monthKey.slice(0, 7), clients: clientReports, totals, totalMinutes, runningCount }
 }
 
 /** Hours as a decimal string for CSV / tables: 90 min -> "1.50". */
@@ -123,6 +165,22 @@ export function reportCsv(report: MonthReport): string {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   }
   for (const r of report.clients) {
+    if (r.retainer) {
+      const month = r.retainer.start_month.slice(0, 7)
+      rows.push([
+        `${report.month ?? month}-01`,
+        r.client.name,
+        '',
+        '',
+        '',
+        decimalHours(r.billableMinutes),
+        'yes',
+        '',
+        r.client.currency,
+        r.amount.toFixed(2),
+        'Monthly retainer (fixed fee; hours below are included)',
+      ])
+    }
     for (const l of r.lines) {
       rows.push([
         localDateKey(new Date(l.entry.start_at)),
@@ -132,9 +190,9 @@ export function reportCsv(report: MonthReport): string {
         l.entry.break_minutes,
         decimalHours(l.minutes),
         l.entry.billable ? 'yes' : 'no',
-        l.rate,
+        r.retainer ? 'retainer' : l.rate,
         r.client.currency,
-        l.amount.toFixed(2),
+        r.retainer ? '' : l.amount.toFixed(2),
         l.entry.description,
       ])
     }

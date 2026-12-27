@@ -142,8 +142,11 @@ export default function Reports() {
 
 function ClientCard({ r, expanded, onToggle }: { r: ClientReport; expanded: boolean; onToggle: () => void }) {
   const cur = r.client.currency
-  const rateText =
-    r.rates.length === 0 ? 'no rate' : r.rates.map((x) => `${formatMoney(x, cur)}/h`).join(' → ')
+  const rateText = r.retainer
+    ? `Retainer ${formatMoney(r.retainer.monthly_amount, cur)}/mo${r.effectiveRate !== null ? ` · ≈ ${formatMoney(r.effectiveRate, cur)}/h` : ''}`
+    : r.rates.length === 0
+      ? 'no rate'
+      : r.rates.map((x) => `${formatMoney(x, cur)}/h`).join(' → ')
   return (
     <li className="overflow-hidden rounded-xl bg-slate-900">
       <button onClick={onToggle} className="flex w-full items-center gap-3 p-4 text-left">
@@ -172,7 +175,12 @@ function ClientCard({ r, expanded, onToggle }: { r: ClientReport; expanded: bool
           )}
         </div>
       )}
-      {expanded && (
+      {expanded && r.lines.length === 0 && (
+        <p className="border-t border-slate-800 px-4 py-3 text-sm text-slate-400">
+          No hours this month. The retainer fee is billed anyway.
+        </p>
+      )}
+      {expanded && r.lines.length > 0 && (
         <ul className="divide-y divide-slate-800 border-t border-slate-800">
           {r.lines.map((l) => (
             <li key={l.entry.id}>
@@ -183,7 +191,7 @@ function ClientCard({ r, expanded, onToggle }: { r: ClientReport; expanded: bool
                 </span>
                 <span className="tabular-nums">{formatHours(minutesToMs(l.minutes))}</span>
                 <span className={`w-20 text-right tabular-nums ${l.entry.billable ? '' : 'text-slate-500'}`}>
-                  {l.entry.billable ? (l.rate === null ? '—' : formatMoney(l.amount, cur)) : 'n/b'}
+                  {!l.entry.billable ? 'n/b' : r.retainer ? 'incl.' : l.rate === null ? '—' : formatMoney(l.amount, cur)}
                 </span>
               </Link>
             </li>

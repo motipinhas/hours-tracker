@@ -15,13 +15,26 @@ export async function getSettings(): Promise<Settings> {
 }
 
 // ---------- clients ----------
+/** False until migration 0004 (retainers) has been run in Supabase. */
+export let retainersAvailable = true
+
 export async function listClients(): Promise<Client[]> {
-  const rows = check(await supabase.from('clients').select('*, client_rates(*)').order('name'))
-  return (rows as Client[]).map((c) => ({
+  let res = await supabase.from('clients').select('*, client_rates(*), client_retainers(*)').order('name')
+  if (res.error && /client_retainers/.test(res.error.message)) {
+    retainersAvailable = false
+    res = await supabase.from('clients').select('*, client_rates(*)').order('name')
+  } else if (!res.error) {
+    retainersAvailable = true
+  }
+  const rows = check(res) as Client[]
+  return rows.map((c) => ({
     ...c,
     client_rates: (c.client_rates ?? [])
       .map((r) => ({ ...r, hourly_rate: Number(r.hourly_rate) }))
       .sort((a, b) => b.effective_from.localeCompare(a.effective_from)),
+    client_retainers: (c.client_retainers ?? [])
+      .map((r) => ({ ...r, monthly_amount: Number(r.monthly_amount) }))
+      .sort((a, b) => b.start_month.localeCompare(a.start_month)),
   }))
 }
 
@@ -29,7 +42,7 @@ export type ClientInput = Pick<Client, 'name' | 'currency' | 'color' | 'notes'>
 
 export async function createClient(input: ClientInput): Promise<Client> {
   const row = check(await supabase.from('clients').insert(input).select('*').single())
-  return { ...(row as Client), client_rates: [] }
+  return { ...(row as Client), client_rates: [], client_retainers: [] }
 }
 
 export async function updateClient(id: string, patch: Partial<ClientInput & { archived: boolean }>) {
@@ -46,6 +59,26 @@ export async function addRate(clientId: string, hourlyRate: number, effectiveFro
 
 export async function deleteRate(id: string) {
   check(await supabase.from('client_rates').delete().eq('id', id))
+}
+
+// ---------- retainers ----------
+export async function addRetainer(clientId: string, monthlyAmount: number, startMonth: string, endMonth: string | null) {
+  check(
+    await supabase.from('client_retainers').insert({
+      client_id: clientId,
+      monthly_amount: monthlyAmount,
+      start_month: startMonth,
+      end_month: endMonth,
+    }),
+  )
+}
+
+export async function setRetainerEnd(id: string, endMonth: string | null) {
+  check(await supabase.from('client_retainers').update({ end_month: endMonth }).eq('id', id))
+}
+
+export async function deleteRetainer(id: string) {
+  check(await supabase.from('client_retainers').delete().eq('id', id))
 }
 
 // ---------- time entries ----------
@@ -177,12 +210,13 @@ export async function saveSettings(patch: Partial<Settings>) {
 }
 
 // ---------- backup ----------
-const BACKUP_TABLES = ['settings', 'clients', 'client_rates', 'projects', 'time_entries', 'month_closes'] as const
+const BACKUP_TABLES = ['settings', 'clients', 'client_rates', 'client_retainers', 'projects', 'time_entries', 'month_closes'] as const
 
 /** Everything you have stored, as one JSON document. */
 export async function exportAll(): Promise<string> {
   const tables: Record<string, unknown[]> = {}
   for (const t of BACKUP_TABLES) {
+    if (t === 'client_retainers' && !retainersAvailable) continue
     tables[t] = check(await supabase.from(t).select('*')) as unknown[]
   }
   return JSON.stringify({ app: 'hours-tracker', version: 1, exported_at: new Date().toISOString(), tables }, null, 2)

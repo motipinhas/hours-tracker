@@ -21,7 +21,7 @@ A personal, mobile-first PWA for tracking consulting hours per client, with hour
 1. Create a project at https://supabase.com.
 2. **SQL Editor → New query**: paste `supabase/migrations/0001_init.sql` and run it, then do the same
    with `0002_grants.sql` (gives signed-in users access to the tables) and `0003_rounding_mode.sql`
-   (lets reports round up).
+   (lets reports round up) and `0004_retainers.sql` (monthly retainers).
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL and add
    `http://localhost:5173` to *Redirect URLs*.
 4. Since only you use the app: after you sign in once, go to **Authentication → Sign In / Providers**
@@ -42,6 +42,8 @@ environment variables, then deploy. On your phone, open the site and choose **Ad
 ## Data model
 - `clients`: name, currency, color, archived
 - `client_rates`: hourly rate with `effective_from`, so a rate change never alters past entries
+- `client_retainers`: fixed monthly fee from `start_month` to an optional `end_month`; covered months
+  are billed at the fee instead of hourly
 - `projects`: optional layer under a client
 - `time_entries`: start / end (end empty = running), break, note, billable, locked.
   The database allows only one running timer at a time, and blocks edits to locked entries.

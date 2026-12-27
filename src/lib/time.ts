@@ -1,4 +1,4 @@
-import type { ClientRate, TimeEntry } from './types'
+import type { ClientRate, ClientRetainer, TimeEntry } from './types'
 
 /** Local date as YYYY-MM-DD (not UTC). */
 export function localDateKey(d: Date): string {
@@ -104,4 +104,20 @@ export function monthFromParam(value: string | null): Date {
 
 export function monthParam(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** "YYYY-MM-01" for the month containing d. */
+export function monthStartKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+}
+
+/** The retainer covering a month ("YYYY-MM-01"), or null. */
+export function retainerFor(retainers: ClientRetainer[], monthKey: string): ClientRetainer | null {
+  return retainers.find((r) => r.start_month <= monthKey && (r.end_month === null || r.end_month >= monthKey)) ?? null
+}
+
+/** "2026-12-01" -> "Dec 2026" */
+export function formatMonthKey(key: string): string {
+  const [y, m] = key.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
 }

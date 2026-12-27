@@ -76,7 +76,9 @@ export default function ReportPrint() {
                       <td className="py-1.5"><bdi>{r.client.name}</bdi></td>
                       <td className="py-1.5 text-right tabular-nums">{decimalHours(r.billableMinutes)}</td>
                       <td className="py-1.5 text-right tabular-nums">
-                        {r.rates.map((x) => formatMoney(x, r.client.currency)).join(' / ') || '—'}
+                        {r.retainer
+                          ? `Retainer ${formatMoney(r.retainer.monthly_amount, r.client.currency)}/mo`
+                          : r.rates.map((x) => formatMoney(x, r.client.currency)).join(' / ') || '—'}
                       </td>
                       <td className="py-1.5 text-right tabular-nums">{formatMoney(r.amount, r.client.currency)}</td>
                     </tr>
@@ -101,6 +103,15 @@ export default function ReportPrint() {
                     {decimalHours(r.billableMinutes)} h · {formatMoney(r.amount, r.client.currency)}
                   </span>
                 </h2>
+                {r.retainer && (
+                  <p className="mb-2 text-xs text-slate-500">
+                    {r.lines.length > 0 ? 'Fixed monthly retainer; the hours below are included.' : 'Fixed monthly retainer.'}
+                    {r.effectiveRate !== null &&
+                      ` Effective rate ≈ ${formatMoney(r.effectiveRate, r.client.currency)}/h.`}
+                    {r.lines.length === 0 && ' No hours recorded this month.'}
+                  </p>
+                )}
+                {r.lines.length > 0 && (
                 <table className="w-full table-fixed border-collapse">
                   <colgroup>
                     <col className="w-14" />
@@ -131,12 +142,15 @@ export default function ReportPrint() {
                           {/* <bdi> keeps Hebrew (or any RTL) notes intact next to the English labels */}
                           {l.entry.description && <bdi>{l.entry.description}</bdi>}
                           {!l.entry.billable && <span className="text-slate-400"> (non-billable)</span>}
-                          {l.entry.billable && l.rate === null && <span className="text-amber-700"> (no rate)</span>}
+                          {l.entry.billable && l.rate === null && !r.retainer && (
+                            <span className="text-amber-700"> (no rate)</span>
+                          )}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                )}
               </section>
             ))}
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import RetainerSection from '../components/RetainerSection'
 import { Button, ErrorText, Field, errorMessage, inputClass } from '../components/ui'
 import { addRate, createClient, deleteRate, getSettings, listClients, updateClient } from '../lib/api'
 import { formatMoney, localDateKey, rateOn } from '../lib/time'
@@ -153,7 +154,7 @@ export default function ClientEdit() {
                 Current: {current ? formatMoney(current.hourly_rate, client.currency) : 'none'}
               </span>
             </div>
-            {client.client_rates.length === 0 && (
+            {client.client_rates.length === 0 && client.client_retainers.length === 0 && (
               <p className="text-sm text-amber-300">No rate yet. Hours will be tracked but not priced.</p>
             )}
             <ul className="divide-y divide-slate-800">
@@ -186,6 +187,8 @@ export default function ClientEdit() {
               </Button>
             </div>
           </div>
+
+          <RetainerSection client={client} onChanged={load} />
 
           <Button
             variant="secondary"

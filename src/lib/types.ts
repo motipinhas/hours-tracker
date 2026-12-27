@@ -5,6 +5,14 @@ export type ClientRate = {
   effective_from: string // YYYY-MM-DD
 }
 
+export type ClientRetainer = {
+  id: string
+  client_id: string
+  monthly_amount: number
+  start_month: string // YYYY-MM-01
+  end_month: string | null // YYYY-MM-01, inclusive; null = open-ended
+}
+
 export type Client = {
   id: string
   name: string
@@ -13,6 +21,7 @@ export type Client = {
   notes: string | null
   archived: boolean
   client_rates: ClientRate[]
+  client_retainers: ClientRetainer[]
 }
 
 export type TimeEntry = {

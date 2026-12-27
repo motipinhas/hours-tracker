@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ErrorText, errorMessage } from '../components/ui'
 import { listClients } from '../lib/api'
-import { formatMoney, localDateKey, rateOn } from '../lib/time'
+import { formatMoney, localDateKey, monthStartKey, rateOn, retainerFor } from '../lib/time'
 import type { Client } from '../lib/types'
 
 export default function Clients() {
@@ -36,6 +36,7 @@ export default function Clients() {
       <ul className="space-y-2">
         {visible.map((c) => {
           const rate = rateOn(c.client_rates, today)
+          const retainer = retainerFor(c.client_retainers, monthStartKey(new Date()))
           return (
             <li key={c.id}>
               <Link
@@ -45,7 +46,11 @@ export default function Clients() {
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: c.color }} />
                 <span className="flex-1 truncate font-medium">{c.name}</span>
                 <span className="text-sm text-slate-400">
-                  {rate ? `${formatMoney(rate.hourly_rate, c.currency)}/h` : `No rate · ${c.currency}`}
+                  {retainer
+                    ? `${formatMoney(retainer.monthly_amount, c.currency)}/mo`
+                    : rate
+                      ? `${formatMoney(rate.hourly_rate, c.currency)}/h`
+                      : `No rate · ${c.currency}`}
                 </span>
               </Link>
             </li>
